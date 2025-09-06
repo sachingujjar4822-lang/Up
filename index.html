@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>गणित अध्यायवार Mock Test</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin:0; padding:0; background:#f5f5f5; }
+    header, footer { background:#222; color:#fff; padding:10px; text-align:center; }
+    header nav { margin-top:5px; }
+    header nav a, header nav button { 
+      margin:0 5px; padding:6px 12px; border:none; cursor:pointer;
+      background:#fff; color:#222; border-radius:5px; text-decoration:none;
+    }
+    main { padding:20px; }
+    .chapter, .test { 
+      background:#fff; padding:15px; margin:10px 0; border-radius:8px; 
+      box-shadow:0 2px 5px rgba(0,0,0,0.1);
+    }
+    .btn { display:inline-block; padding:8px 14px; margin-top:10px; 
+      background:#007bff; color:#fff; border:none; border-radius:5px; cursor:pointer; text-decoration:none; }
+    .question { background:#fff; padding:15px; margin:15px 0; border-radius:8px; }
+    .options button { display:block; width:100%; margin:5px 0; padding:8px; border:none; border-radius:5px; cursor:pointer; }
+    .options button:hover { background:#eee; }
+    .result { background:#fff; padding:20px; border-radius:8px; }
+    .correct { background:#c8e6c9 !important; }
+    .wrong { background:#ffcdd2 !important; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>📐 गणित अध्यायवार Mock Test</h1>
+  <nav>
+    <a href="#home">🏠 होम</a>
+    <button id="btnReset">Reset Progress</button>
+  </nav>
+</header>
+
+<main id="app"></main>
+
+<footer>
+  <p>© 2025 • GitHub Pages Math App</p>
+</footer>
+
+<script>
+/*********************************
+ * DATA: CHAPTERS & QUESTIONS
+ *********************************/
+const CHAPTERS = [
+  {
+    id: 'numbers',
+    title: 'संख्या पद्धति',
+    description: 'LCM, HCF, भाज्यता आदि',
+    tests: [
+      { 
+        id:'num-mock-1', 
+        title:'Mock Test 1', 
+        time:10, 
+        marksPerQ:1, 
+        questions:[
+          { q:'12 और 18 का LCM क्या है?', options:['36','48','72','24'], correct:'A', explain:'LCM = 36' },
+          { q:'18 और 24 का HCF क्या है?', options:['2','4','6','8'], correct:'C', explain:'HCF = 6' },
+          { q:'105 को 7 से भाग देने पर शेषफल क्या होगा?', options:['0','1','2','5'], correct:'A', explain:'105 ÷ 7 = 15, शेषफल = 0' },
+          { q:'पहली 10 प्राकृतिक संख्याओं का योग क्या है?', options:['45','50','55','60'], correct:'C', explain:'n(n+1)/2 = 10×11/2 = 55' },
+          { q:'एक संख्या जो 2 और 3 दोनों से विभाज्य है, वह किससे भी विभाज्य होगी?', options:['4','5','6','9'], correct:'C', explain:'LCM(2,3)=6, इसलिए 6 से विभाज्य होगी' },
+          { q:'1 से 50 तक कितनी संख्याएँ 5 से विभाज्य हैं?', options:['5','10','15','20'], correct:'B', explain:'50 ÷ 5 = 10' },
+          { q:'सबसे छोटी अभाज्य संख्या कौन-सी है?', options:['1','2','3','5'], correct:'B', explain:'सबसे छोटी prime = 2' },
+          { q:'50 और 75 का LCM क्या है?', options:['150','200','225','300'], correct:'A', explain:'LCM(50,75) = 150' },
+          { q:'यदि किसी संख्या का वर्ग 144 है, तो वह संख्या क्या होगी?', options:['10','11','12','13'], correct:'C', explain:'√144 = 12' },
+          { q:'सभी विषम संख्याओं को 2 से भाग देने पर शेषफल क्या होगा?', options:['0','1','2','3'], correct:'B', explain:'विषम ÷ 2 हमेशा remainder 1 देता है' }
+        ] 
+      }
+    ]
+  }
+];
+
+/*********************************
+ * APP LOGIC
+ *********************************/
+const app = document.getElementById("app");
+let currentQ = 0, currentTest=null, answers=[];
+
+function showHome(){
+  app.innerHTML = "<h2>📚 अध्याय चुनें</h2>";
+  CHAPTERS.forEach(ch => {
+    let div = document.createElement("div");
+    div.className="chapter";
+    div.innerHTML = `<h3>${ch.title}</h3><p>${ch.description}</p>`;
+    ch.tests.forEach(t => {
+      div.innerHTML += `<div class="test"><b>${t.title}</b><br><a class="btn" href="#test-${ch.id}-${t.id}">Start Test</a></div>`;
+    });
+    app.appendChild(div);
+  });
+}
+
+function showQuiz(chId, tId){
+  let chapter = CHAPTERS.find(c=>c.id===chId);
+  currentTest = chapter.tests.find(t=>t.id===tId);
+  currentQ = 0; answers=[];
+  loadQuestion();
+}
+
+function loadQuestion(){
+  let q = currentTest.questions[currentQ];
+  app.innerHTML = `
+    <h2>${currentTest.title}</h2>
+    <div class="question">
+      <b>Q${currentQ+1}. ${q.q}</b>
+      <div class="options">
+        ${['A','B','C','D'].map((opt,i)=>`
+          <button onclick="checkAnswer('${opt}')">${opt}. ${q.options[i]}</button>
+        `).join('')}
+      </div>
+    </div>
+    <div>
+      ${currentQ>0?`<button class="btn" onclick="prevQ()">⬅ पिछला</button>`:''}
+      ${currentQ<currentTest.questions.length-1?`<button class="btn" onclick="nextQ()">अगला ➡</button>`:`<button class="btn" onclick="showResult()">✅ Submit</button>`}
+    </div>
+  `;
+}
+
+function checkAnswer(opt){
+  let q = currentTest.questions[currentQ];
+  if(!answers[currentQ]){
+    answers[currentQ]=opt;
+  }
+  let buttons = document.querySelectorAll(".options button");
+  buttons.forEach((b,i)=>{
+    let letter = ['A','B','C','D'][i];
+    if(letter===q.correct){ b.classList.add("correct"); }
+    if(letter===opt && opt!==q.correct){ b.classList.add("wrong"); }
+    b.disabled=true;
+  });
+}
+
+function nextQ(){ currentQ++; loadQuestion(); }
+function prevQ(){ currentQ--; loadQuestion(); }
+
+function showResult(){
+  let score=0;
+  currentTest.questions.forEach((q,i)=>{
+    if(answers[i]===q.correct) score+=currentTest.marksPerQ;
+  });
+  app.innerHTML = `
+    <div class="result">
+      <h2>✅ Result</h2>
+      <p>आपका Score: ${score} / ${currentTest.questions.length*currentTest.marksPerQ}</p>
+      <h3>🔍 Review</h3>
+      ${currentTest.questions.map((q,i)=>`
+        <p><b>Q${i+1}. ${q.q}</b><br>
+        सही उत्तर: ${q.correct}. ${q.options[["A","B","C","D"].indexOf(q.correct)]}<br>
+        ${answers[i] ? "आपका उत्तर: "+answers[i] : "उत्तर नहीं दिया"}<br>
+        📝 Explanation: ${q.explain}</p>
+      `).join('')}
+      <a href="#home" class="btn">🏠 होम</a>
+    </div>
+  `;
+}
+
+/*********************************
+ * ROUTING
+ *********************************/
+function router(){
+  if(location.hash.startsWith("#test-")){
+    let parts = location.hash.split("-");
+    let chId = parts[1];
+    let tId = parts[2];
+    showQuiz(chId, tId);
+  } else {
+    showHome();
+  }
+}
+window.addEventListener("hashchange", router);
+window.addEventListener("load", router);
+
+document.getElementById("btnReset").addEventListener("click", () => {
+  localStorage.clear();
+  alert("सभी Progress Reset हो गई है!");
+  showHome();
+});
+</script>
+
+</body>
+</html>
